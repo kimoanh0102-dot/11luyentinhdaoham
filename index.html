@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luyện tập tính đạo hàm của hàm số</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .math-card {
+            transition: all 0.2s ease;
+        }
+        .math-card:not(:disabled):hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .progress-bar {
+            transition: width 0.1s linear;
+        }
+        @keyframes correct-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .animate-correct {
+            animation: correct-pop 0.4s ease-out;
+        }
+        .explanation-box {
+            animation: fadeIn 0.4s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #game-content-area::-webkit-scrollbar {
+            width: 6px;
+        }
+        #game-content-area::-webkit-scrollbar-thumb {
+            background-color: #e2e8f0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden border border-gray-100">
+        <!-- Start Screen -->
+        <div id="start-screen" class="p-10 text-center">
+            <div class="mb-6 inline-block p-5 bg-blue-50 rounded-3xl">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-14 w-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-3 uppercase tracking-tight text-balance">Luyện tập tính đạo hàm của hàm số</h1>
+            <p class="text-gray-500 mb-10 font-medium text-lg">Lựa chọn chủ đề để bắt đầu luyện tập</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4 text-left">
+                <button onclick="startGame('elementary')" class="group p-6 bg-white border-2 border-blue-100 rounded-2xl hover:border-blue-500 hover:bg-blue-50 transition shadow-sm flex flex-col items-center">
+                    <span class="text-xl font-bold text-blue-600 mb-2">Hàm số sơ cấp</span>
+                    <span class="text-gray-500 text-sm text-center">30 câu (15 Nhận biết, 15 Thông hiểu)</span>
+                    <div class="mt-4 w-full bg-blue-600 text-white font-bold py-2 rounded-xl text-center group-hover:bg-blue-700 transition">Học ngay</div>
+                </button>
+                <button onclick="startGame('composite')" class="group p-6 bg-white border-2 border-purple-100 rounded-2xl hover:border-purple-500 hover:bg-purple-50 transition shadow-sm flex flex-col items-center">
+                    <span class="text-xl font-bold text-purple-600 mb-2">Hàm số hợp</span>
+                    <span class="text-gray-500 text-sm text-center">30 câu (20 Nhận biết, 10 Thông hiểu)</span>
+                    <div class="mt-4 w-full bg-purple-600 text-white font-bold py-2 rounded-xl text-center group-hover:bg-purple-700 transition">Học ngay</div>
+                </button>
+            </div>
+        </div>
+
+        <!-- Game Play Screen -->
+        <div id="game-screen" class="hidden flex flex-col h-full">
+            <div class="bg-gray-50 p-4 border-b flex justify-between items-center px-8">
+                <div class="flex items-center space-x-6">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">Tiến độ</span>
+                        <span id="question-count" class="font-bold text-gray-700 leading-tight">1/30</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] uppercase font-bold text-gray-400 tracking-tighter">Điểm</span>
+                        <span id="score" class="font-bold text-blue-600 leading-tight">0</span>
+                    </div>
+                </div>
+                <div class="w-1/3 bg-gray-200 h-2 rounded-full overflow-hidden">
+                    <div id="timer-bar" class="progress-bar bg-blue-500 h-full w-full"></div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span id="level-badge" class="px-3 py-1 rounded-lg text-[10px] font-black uppercase"></span>
+                    <button onclick="quitGame()" class="text-gray-300 hover:text-red-500 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <div id="game-content-area" class="p-6 md:p-8 overflow-y-auto" style="max-height: 550px;">
+                <div class="text-center mb-8">
+                    <p class="text-gray-400 text-xs uppercase tracking-widest mb-2 font-bold italic">Tính đạo hàm của hàm số:</p>
+                    <div id="question-text" class="text-3xl md:text-4xl font-bold text-gray-800 min-h-[100px] flex items-center justify-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-4"></div>
+                </div>
+
+                <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <!-- Options injected here -->
+                </div>
+
+                <!-- Explanation Area -->
+                <div id="explanation-container" class="hidden explanation-box mt-4 p-6 bg-emerald-50 rounded-2xl border border-emerald-100 shadow-inner">
+                    <div class="flex items-center text-emerald-800 mb-3">
+                        <div class="p-2 bg-emerald-100 rounded-lg mr-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                            </svg>
+                        </div>
+                        <h3 class="font-bold text-lg">Hướng dẫn giải</h3>
+                    </div>
+                    <div id="explanation-text" class="text-gray-700 leading-relaxed math-explanation italic"></div>
+                    <button id="next-btn" onclick="nextQuestion()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl transition flex items-center justify-center shadow-lg shadow-emerald-200 active:scale-95">
+                        Câu tiếp theo
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden p-12 text-center">
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">Kết quả luyện tập</h2>
+            <div class="relative inline-block mb-6">
+                <div class="text-7xl font-black text-blue-600 relative z-10" id="final-score">0</div>
+                <div class="absolute inset-0 bg-blue-100 scale-150 rounded-full blur-2xl opacity-30"></div>
+            </div>
+            <p id="result-message" class="text-gray-500 mb-10 font-medium text-xl px-10"></p>
+            <button onclick="showStartScreen()" class="bg-gray-800 hover:bg-black text-white font-bold py-4 px-12 rounded-2xl transition shadow-xl">
+                Luyện tập chủ đề khác
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questionData = {
+            elementary: [
+                // --- NHẬN BIẾT (15 câu) ---
+                { q: '(2026)\'', level: 'Nhận biết', a: '0', o: ['2026', '1', '-2026'], e: 'Đạo hàm của hằng số $C$ bằng $0$: $(C)\' = 0$.' },
+                { q: '(x)\'', level: 'Nhận biết', a: '1', o: ['0', 'x', '-1'], e: 'Áp dụng $(x^n)\'$ với $n=1$: $(x^1)\' = 1 \\cdot x^0 = 1$.' },
+                { q: '(x^8)\'', level: 'Nhận biết', a: '8x^7', o: ['x^7', '8x^8', '7x^8'], e: 'Áp dụng công thức $(x^n)\' = n \\cdot x^{n-1}$. Ở đây $n=8$.' },
+                { q: '(\\sqrt{x})\'', level: 'Nhận biết', a: '\\frac{1}{2\\sqrt{x}}', o: ['\\frac{1}{\\sqrt{x}}', '2\\sqrt{x}', '\\frac{2}{\\sqrt{x}}'], e: 'Công thức đạo hàm hàm căn bậc hai cơ bản: $(\\sqrt{x})\' = \\frac{1}{2\\sqrt{x}}$.' },
+                { q: '(\\frac{1}{x})\'', level: 'Nhận biết', a: '-\\frac{1}{x^2}', o: ['\\frac{1}{x^2}', '1', '\\ln x'], e: 'Công thức đạo hàm hàm phân thức cơ bản: $(\\frac{1}{x})\' = -\\frac{1}{x^2}$.' },
+                { q: '(\\sin x)\'', level: 'Nhận biết', a: '\\cos x', o: ['-\\cos x', '\\sin x', '0'], e: 'Đạo hàm của $\\sin x$ là $\\cos x$.' },
+                { q: '(\\cos x)\'', level: 'Nhận biết', a: '-\\sin x', o: ['\\sin x', '-\\cos x', '1'], e: 'Đạo hàm của $\\cos x$ là $-\\sin x$.' },
+                { q: '(\\tan x)\'', level: 'Nhận biết', a: '\\frac{1}{\\cos^2 x}', o: ['\\frac{1}{\\sin^2 x}', '-\\frac{1}{\\cos^2 x}', '\\tan^2 x'], e: 'Ta có $(\\tan x)\' = \\frac{1}{\\cos^2 x}$.' },
+                { q: '(\\cot x)\'', level: 'Nhận biết', a: '-\\frac{1}{\\sin^2 x}', o: ['\\frac{1}{\\sin^2 x}', '\\tan x', '-(1-\\tan^2 x)'], e: 'Ta có $(\\cot x)\' = -\\frac{1}{\\sin^2 x} = -(1 + \\cot^2 x)$.' },
+                { q: '(e^x)\'', level: 'Nhận biết', a: 'e^x', o: ['xe^{x-1}', '1', '0'], e: 'Hàm số $e^x$ có đạo hàm là chính nó: $(e^x)\' = e^x$.' },
+                { q: '(5^x)\'', level: 'Nhận biết', a: '5^x \\ln 5', o: ['x5^{x-1}', '5^x', '\\frac{5^x}{\\ln 5}'], e: 'Công thức đạo hàm hàm mũ: $(a^x)\' = a^x \\ln a$.' },
+                { q: '(\\ln x)\'', level: 'Nhận biết', a: '\\frac{1}{x}', o: ['e^x', 'x', '1'], e: 'Đạo hàm của hàm logarit tự nhiên: $(\\ln x)\' = \\frac{1}{x}$.' },
+                { q: '(\\log_3 x)\'', level: 'Nhận biết', a: '\\frac{1}{x \\ln 3}', o: ['\\frac{1}{x}', '\\ln 3', '\\frac{\\ln 3}{x}'], e: 'Công thức đạo hàm hàm logarit: $(\\log_a x)\' = \\frac{1}{x \\ln a}$.' },
+                { q: '(\\pi^3)\'', level: 'Nhận biết', a: '0', o: ['3\\pi^2', '1', '\\pi'], e: '$\\pi^3$ là một hằng số số thực, đạo hàm hằng số bằng $0$.' },
+                { q: '(x^4)\'', level: 'Nhận biết', a: '4x^3', o: ['x^3', '4x^4', 'x^4'], e: 'Áp dụng $(x^n)\' = n \\cdot x^{n-1}$ với $n=4$.' },
+
+                // --- THÔNG HIỂU (15 câu) ---
+                { q: '(x^2 + 5x)\'', level: 'Thông hiểu', a: '2x + 5', o: ['2x', '5', 'x^2+5'], e: 'Đạo hàm tổng: $(x^2)\' + (5x)\' = 2x + 5$.' },
+                { q: '(2\\sin x)\'', level: 'Thông hiểu', a: '2\\cos x', o: ['-2\\cos x', '2\\sin x', '\\cos x'], e: 'Đạo hàm $(k \\cdot u)\' = k \\cdot u\'$. Ở đây $2 \\cdot (\\sin x)\' = 2\\cos x$.' },
+                { q: '(x - \\sin x)\'', level: 'Thông hiểu', a: '1 - \\cos x', o: ['1 + \\cos x', '\\cos x', '\\sin x'], e: 'Đạo hàm hiệu: $(x)\' - (\\sin x)\' = 1 - \\cos x$.' },
+                { q: '(\\frac{3}{x})\'', level: 'Thông hiểu', a: '-\\frac{3}{x^2}', o: ['\\frac{3}{x^2}', '-3', '3'], e: 'Ta có $3 \\cdot (\\frac{1}{x})\' = 3 \\cdot (-\\frac{1}{x^2}) = -\\frac{3}{x^2}$.' },
+                { q: '(e^x + x)\'', level: 'Thông hiểu', a: 'e^x + 1', o: ['e^x', 'e^x - 1', 'xe^{x-1}+1'], e: 'Đạo hàm tổng: $(e^x)\' + (x)\' = e^x + 1$.' },
+                { q: '(2x^3 - 4)\'', level: 'Thông hiểu', a: '6x^2', o: ['2x^2', '6x^2 - 4', '6x'], e: 'Đạo hàm từng số hạng: $(2x^3)\' - (4)\' = 6x^2 - 0 = 6x^2$.' },
+                { q: '(3\\sqrt{x})\'', level: 'Thông hiểu', a: '\\frac{3}{2\\sqrt{x}}', o: ['\\frac{1}{2\\sqrt{x}}', '3', '\\frac{3}{\\sqrt{x}}'], e: 'Ta có $3 \\cdot (\\sqrt{x})\' = 3 \\cdot \\frac{1}{2\\sqrt{x}} = \\frac{3}{2\\sqrt{x}}$.' },
+                { q: '(2^x + x^3)\'', level: 'Thông hiểu', a: '2^x \\ln 2 + 3x^2', o: ['2^x + 3x^2', 'x2^{x-1} + 3x^2', '2^x \\ln 2'], e: 'Đạo hàm tổng: $(2^x)\' + (x^3)\' = 2^x \\ln 2 + 3x^2$.' },
+                { q: '(\\tan x - 2x)\'', level: 'Thông hiểu', a: '\\frac{1}{\\cos^2 x} - 2', o: ['\\frac{1}{\\cos^2 x}', '\\tan x - 2', '0'], e: 'Đạo hàm hiệu: $(\\tan x)\' - (2x)\' = \\frac{1}{\\cos^2 x} - 2$.' },
+                { q: '(\\frac{x-1}{x})\'', level: 'Thông hiểu', a: '\\frac{1}{x^2}', o: ['1', '-\\frac{1}{x^2}', '0'], e: 'Biến đổi: $\\frac{x-1}{x} = 1 - \\frac{1}{x}$. Đạo hàm $(1)\' - (\\frac{1}{x})\' = 0 - (-\\frac{1}{x^2}) = \\frac{1}{x^2}$.' },
+                { q: '(2\\ln x + e^x)\'', level: 'Thông hiểu', a: '\\frac{2}{x} + e^x', o: ['\\frac{1}{x} + e^x', '\\frac{2}{x^2} + e^x', '2 + e^x'], e: 'Đạo hàm tổng: $2 \\cdot (\\ln x)\' + (e^x)\' = \\frac{2}{x} + e^x$.' },
+                { q: '(x^2 \\cdot e^x)\'', level: 'Thông hiểu', a: 'x^2e^x + 2xe^x', o: ['2xe^x', 'x^2e^x', '2x + e^x'], e: 'Quy tắc tích $(uv)\' = u\'v + uv\'$: $(x^2)\'e^x + x^2(e^x)\' = 2xe^x + x^2e^x$.' },
+                { q: '(4\\cos x - \\sin x)\'', level: 'Thông hiểu', a: '-4\\sin x - \\cos x', o: ['4\\sin x - \\cos x', '-4\\sin x + \\cos x', '0'], e: 'Đạo hàm từng phần: $4(-\\sin x) - \\cos x = -4\\sin x - \\cos x$.' },
+                { q: '(\\sqrt{x} + 2x^2)\'', level: 'Thông hiểu', a: '\\frac{1}{2\\sqrt{x}} + 4x', o: ['\\frac{1}{2\\sqrt{x}} + 2x', '\\frac{1}{\\sqrt{x}} + 4x', '4x'], e: 'Đạo hàm: $(\\sqrt{x})\' + (2x^2)\' = \\frac{1}{2\\sqrt{x}} + 4x$.' },
+                { q: '(x + \\ln 2)\'', level: 'Thông hiểu', a: '1', o: ['1 + \\frac{1}{2}', '0', '\\ln 2'], e: '$\\ln 2$ là hằng số. Đạo hàm $(x)\' + (\\ln 2)\' = 1 + 0 = 1$.' }
+            ],
+            composite: [
+                // --- NHẬN BIẾT (20 câu) ---
+                { q: '((x+1)^6)\'', level: 'Nhận biết', a: '6(x+1)^5', o: ['(x+1)^5', '6x^5', '6(x+1)^6'], e: 'Dạng $u^n$: $n u^{n-1} u\'$. Ở đây $u=x+1, u\'=1$. Kết quả $6(x+1)^5$.' },
+                { q: '(\\sqrt{4x})\'', level: 'Nhận biết', a: '\\frac{1}{\\sqrt{x}}', o: ['\\frac{4}{\\sqrt{4x}}', '\\frac{1}{2\\sqrt{4x}}', '2'], e: 'Dạng $\\sqrt{u}$: $(\\sqrt{4x})\' = \\frac{(4x)\'}{2\\sqrt{4x}} = \\frac{4}{2\\sqrt{4x}} = \\frac{2}{\\sqrt{4x}} = \\frac{2}{2\\sqrt{x}} = \\frac{1}{\\sqrt{x}}$.' },
+                { q: '(\\sin 3x)\'', level: 'Nhận biết', a: '3\\cos 3x', o: ['\\cos 3x', '-3\\cos 3x', '3\\sin 3x'], e: 'Dạng $\\sin u$: $u\' \\cos u = (3x)\' \\cos 3x = 3\\cos 3x$.' },
+                { q: '(\\cos 2x)\'', level: 'Nhận biết', a: '-2\\sin 2x', o: ['2\\sin 2x', '-\\sin 2x', '-2\\cos 2x'], e: 'Dạng $\\cos u$: $-u\' \\sin u = -(2x)\' \\sin 2x = -2\\sin 2x$.' },
+                { q: '(e^{4x})\'', level: 'Nhận biết', a: '4e^{4x}', o: ['e^{4x}', '4xe^{4x}', 'e^4'], e: 'Dạng $e^u$: $u\' e^u = (4x)\' e^{4x} = 4e^{4x}$.' },
+                { q: '(\\ln(2x))\'', level: 'Nhận biết', a: '\\frac{1}{x}', o: ['\\frac{1}{2x}', '\\frac{2}{x}', '2'], e: 'Dạng $\\ln u$: $\\frac{u\'}{u} = \\frac{2}{2x} = \\frac{1}{x}$.' },
+                { q: '(\\tan 2x)\'', level: 'Nhận biết', a: '\\frac{2}{\\cos^2 2x}', o: ['\\frac{1}{\\cos^2 2x}', '2\\tan^2 2x', '-\\frac{2}{\\cos^2 2x}'], e: 'Dạng $\\tan u$: $\\frac{u\'}{\\cos^2 u} = \\frac{2}{\\cos^2 2x}$.' },
+                { q: '(\\cot 4x)\'', level: 'Nhận biết', a: '-\\frac{4}{\\sin^2 4x}', o: ['\\frac{4}{\\sin^2 4x}', '-4(1-\\cot^2 4x)', '\\tan 4x'], e: 'Dạng $\\cot u$: $-\\frac{u\'}{\\sin^2 u} = -\\frac{4}{\\sin^2 4x}$. Ngoài ra còn có thể viết $-4(1+\\cot^2 4x)$.' },
+                { q: '(\\sqrt{x-2})\'', level: 'Nhận biết', a: '\\frac{1}{2\\sqrt{x-2}}', o: ['1', '\\frac{1}{\\sqrt{x-2}}', '-\\frac{1}{2\\sqrt{x-2}}'], e: 'Dạng $\\sqrt{u}$ với $u=x-2, u\'=1$. Áp dụng $\\frac{u\'}{2\\sqrt{u}}$.' },
+                { q: '(\\sin(x^2))\'', level: 'Nhận biết', a: '2x\\cos(x^2)', o: ['\\cos(x^2)', '2\\cos(x^2)', '-2x\\sin(x^2)'], e: 'Dạng $\\sin u$: $u\' \\cos u = (x^2)\' \\cos(x^2) = 2x\\cos(x^2)$.' },
+                { q: '(e^{-3x})\'', level: 'Nhận biết', a: '-3e^{-3x}', o: ['e^{-3x}', '3e^{-3x}', '-3'], e: 'Dạng $e^u$ với $u=-3x, u\'=-3$.' },
+                { q: '(\\ln(x^2+1))\'', level: 'Nhận biết', a: '\\frac{2x}{x^2+1}', o: ['\\frac{1}{x^2+1}', '\\frac{2}{x^2+1}', '\\frac{1}{2x}'], e: 'Dạng $\\ln u$: $\\frac{u\'}{u} = \\frac{(x^2+1)\'}{x^2+1} = \\frac{2x}{x^2+1}$.' },
+                { q: '((2x-1)^3)\'', level: 'Nhận biết', a: '6(2x-1)^2', o: ['3(2x-1)^2', '6(2x-1)', '12x^2'], e: 'Dạng $u^n$: $3(2x-1)^2 \\cdot (2x-1)\' = 3(2x-1)^2 \\cdot 2 = 6(2x-1)^2$.' },
+                { q: '(\\cos(x+5))\'', level: 'Nhận biết', a: '-\\sin(x+5)', o: ['\\sin(x+5)', '-\\cos(x+5)', '-1'], e: 'Dạng $\\cos u$ với $u=x+5, u\'=1$. Kết quả $-\\sin(x+5)$.' },
+                { q: '(\\sqrt{x^2})\' \\text{ với } x > 0', level: 'Nhận biết', a: '1', o: ['2x', '\\frac{1}{2\\sqrt{x^2}}', 'x'], e: 'Với $x > 0$, $\\sqrt{x^2} = x$. Đạo hàm của $x$ là $1$.' },
+                { q: '((5x)^2)\'', level: 'Nhận biết', a: '50x', o: ['10x', '25x^2', '25'], e: 'Biến đổi: $(5x)^2 = 25x^2$. Đạo hàm là $50x$.' },
+                { q: '(\\sin(\\pi x))\'', level: 'Nhận biết', a: '\\pi\\cos(\\pi x)', o: ['\\cos(\\pi x)', '-\\pi\\sin(\\pi x)', '0'], e: 'Dạng $\\sin u$ với $u=\\pi x, u\'=\\pi$.' },
+                { q: '(\\ln(x+3))\'', level: 'Nhận biết', a: '\\frac{1}{x+3}', o: ['\\frac{1}{x}', '3', '0'], e: 'Dạng $\\ln u$ với $u=x+3, u\'=1$.' },
+                { q: '(\\tan(x^2))\'', level: 'Nhận biết', a: '\\frac{2x}{\\cos^2(x^2)}', o: ['\\frac{1}{\\cos^2(x^2)}', '2x', '0'], e: 'Dạng $\\tan u$ với $u=x^2, u\'=2x$.' },
+                { q: '(e^{x+1})\'', level: 'Nhận biết', a: 'e^{x+1}', o: ['e^x', '1', 'e'], e: 'Dạng $e^u$ với $u=x+1, u\'=1$.' },
+
+                // --- THÔNG HIỂU (10 câu) ---
+                { q: '(\\sin^2 x)\'', level: 'Thông hiểu', a: '\\sin 2x', o: ['2\\sin x', '2\\cos x', '\\cos^2 x'], e: 'Dạng $u^2$: $2\\sin x (\\sin x)\' = 2\\sin x \\cos x = \\sin 2x$.' },
+                { q: '(\\sqrt{x^2+x})\'', level: 'Thông hiểu', a: '\\frac{2x+1}{2\\sqrt{x^2+x}}', o: ['\\frac{1}{2\\sqrt{x^2+x}}', '2x+1', '\\frac{x}{\\sqrt{x^2+x}}'], e: 'Dạng $\\sqrt{u}$: $\\frac{u\'}{2\\sqrt{u}} = \\frac{(x^2+x)\'}{2\\sqrt{x^2+x}} = \\frac{2x+1}{2\\sqrt{x^2+x}}$.' },
+                { q: '(\\ln(\\cos x))\'', level: 'Thông hiểu', a: '-\\tan x', o: ['\\tan x', '\\frac{1}{\\cos x}', '\\cot x'], e: 'Dạng $\\ln u$: $\\frac{u\'}{u} = \\frac{-\\sin x}{\\cos x} = -\\tan x$.' },
+                { q: '(e^{\\sin x})\'', level: 'Thông hiểu', a: '\\cos x \\cdot e^{\\sin x}', o: ['e^{\\sin x}', '-\\cos x e^{\\sin x}', '\\sin x e^x'], e: 'Dạng $e^u$: $u\' e^u = (\\sin x)\' e^{\\sin x} = \\cos x e^{\\sin x}$.' },
+                { q: '(\\cos^3 x)\'', level: 'Thông hiểu', a: '-3\\cos^2 x \\sin x', o: ['3\\cos^2 x \\sin x', '-3\\sin^2 x', '3\\cos^2 x'], e: 'Dạng $u^n$: $3\\cos^2 x (\\cos x)\' = 3\\cos^2 x (-\\sin x) = -3\\cos^2 x \\sin x$.' },
+                { q: '(\\ln(\\ln x))\'', level: 'Thông hiểu', a: '\\frac{1}{x \\ln x}', o: ['\\frac{1}{x}', '\\frac{1}{\\ln x}', '\\ln x'], e: 'Dạng $\\ln u$ với $u=\\ln x$: $\\frac{u\'}{u} = \\frac{1/x}{\\ln x} = \\frac{1}{x \\ln x}$.' },
+                { q: '(\\tan^2 x)\'', level: 'Thông hiểu', a: '\\frac{2\\tan x}{\\cos^2 x}', o: ['2\\tan x', '\\frac{2}{\\cos^2 x}', '2\\tan x \\sin x'], e: 'Dạng $u^2$: $2\\tan x (\\tan x)\' = 2\\tan x \\cdot \\frac{1}{\\cos^2 x}$.' },
+                { q: '(\\sqrt{e^x+1})\'', level: 'Thông hiểu', a: '\\frac{e^x}{2\\sqrt{e^x+1}}', o: ['\\frac{1}{2\\sqrt{e^x+1}}', 'e^x', '\\frac{e^x}{\\sqrt{e^x+1}}'], e: 'Dạng $\\sqrt{u}$: $\\frac{(e^x+1)\'}{2\\sqrt{e^x+1}} = \\frac{e^x}{2\\sqrt{e^x+1}}$.' },
+                { q: '(\\sin(\\ln x))\'', level: 'Thông hiểu', a: '\\frac{\\cos(\\ln x)}{x}', o: ['\\frac{\\sin(\\ln x)}{x}', '\\cos(\\ln x)', '\\frac{1}{x}'], e: 'Dạng $\\sin u$: $u\' \\cos u = (\\ln x)\' \\cos(\\ln x) = \\frac{1}{x} \\cos(\\ln x)$.' },
+                { q: '(10^{x^2})\'', level: 'Thông hiểu', a: '2x \\cdot 10^{x^2} \\ln 10', o: ['10^{x^2} \\ln 10', '2x \\cdot 10^{x^2}', 'x^2 10^{x^2-1}'], e: 'Dạng $a^u$: $u\' a^u \\ln a = (x^2)\' 10^{x^2} \\ln 10 = 2x \\cdot 10^{x^2} \\ln 10$.' }
+            ]
+        };
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let timer;
+        let timeLeft = 100;
+        let correctButtonRef = null;
+        let currentMode = '';
+
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionText = document.getElementById('question-text');
+        const optionsGrid = document.getElementById('options-grid');
+        const scoreDisplay = document.getElementById('score');
+        const countDisplay = document.getElementById('question-count');
+        const timerBar = document.getElementById('timer-bar');
+        const levelBadge = document.getElementById('level-badge');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationText = document.getElementById('explanation-text');
+        const contentArea = document.getElementById('game-content-area');
+
+        function startGame(mode) {
+            currentMode = mode;
+            currentQuestions = [...questionData[mode]].sort(() => Math.random() - 0.5);
+            currentIndex = 0;
+            score = 0;
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            updateScore();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const total = 30;
+            if (currentIndex >= total) {
+                endGame();
+                return;
+            }
+            const q = currentQuestions[currentIndex];
+            countDisplay.innerText = `${currentIndex + 1}/${total}`;
+            questionText.innerHTML = `$$${q.q}$$`;
+            explanationContainer.classList.add('hidden');
+            contentArea.scrollTo({ top: 0, behavior: 'smooth' });
+            levelBadge.innerText = q.level;
+            levelBadge.className = q.level === 'Nhận biết' ? 
+                'px-3 py-1 rounded-lg text-xs font-bold uppercase bg-blue-50 text-blue-600 border border-blue-100' : 
+                'px-3 py-1 rounded-lg text-xs font-bold uppercase bg-orange-50 text-orange-600 border border-orange-100';
+            
+            let options = [{text: q.a, correct: true}, ...q.o.map(o => ({text: o, correct: false}))];
+            options.sort(() => Math.random() - 0.5);
+            optionsGrid.innerHTML = '';
+            correctButtonRef = null;
+
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'math-card bg-white border-2 border-gray-100 p-5 rounded-2xl text-lg md:text-xl font-semibold hover:border-blue-400 transition text-center min-h-[80px] flex items-center justify-center';
+                btn.innerHTML = `$$${opt.text}$$`;
+                if (opt.correct) correctButtonRef = btn;
+                btn.onclick = () => handleAnswer(opt.correct, btn);
+                optionsGrid.appendChild(btn);
+            });
+
+            renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 100;
+            timerBar.style.width = '100%';
+            timerBar.classList.remove('bg-red-500');
+            timerBar.classList.add('bg-blue-500');
+            const decrement = 100 / 300; 
+            timer = setInterval(() => {
+                timeLeft -= decrement;
+                timerBar.style.width = `${timeLeft}%`;
+                if (timeLeft < 30) { timerBar.classList.remove('bg-blue-500'); timerBar.classList.add('bg-red-500'); }
+                if (timeLeft <= 0) { clearInterval(timer); handleAnswer(false, null); }
+            }, 100);
+        }
+
+        function handleAnswer(isCorrect, element) {
+            clearInterval(timer);
+            const buttons = optionsGrid.querySelectorAll('button');
+            buttons.forEach(b => b.disabled = true);
+            if (correctButtonRef) {
+                correctButtonRef.classList.remove('border-gray-100');
+                correctButtonRef.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-700');
+            }
+            if (isCorrect) {
+                score += 10 + Math.floor(timeLeft / 10);
+                if (element) element.classList.add('animate-correct');
+            } else if (element) {
+                element.classList.remove('border-gray-100');
+                element.classList.add('border-red-500', 'bg-red-50', 'text-red-700');
+            }
+            updateScore();
+            const q = currentQuestions[currentIndex];
+            explanationText.innerHTML = q.e;
+            explanationContainer.classList.remove('hidden');
+            setTimeout(() => { explanationContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 100);
+            renderMathInElement(explanationContainer, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });
+        }
+
+        function nextQuestion() { currentIndex++; loadQuestion(); }
+        function updateScore() { scoreDisplay.innerText = score; }
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            let msg = score > 450 ? "Quá xuất sắc! Bạn đã nắm vững toàn bộ kiến thức đạo hàm." : 
+                      score > 250 ? "Làm tốt lắm! Hãy tiếp tục luyện tập để hoàn thiện hơn." : 
+                      "Hãy tiếp tục luyện tập để ghi nhớ công thức nhé!";
+            document.getElementById('result-message').innerText = msg;
+        }
+
+        function quitGame() { if (confirm("Dừng việc luyện tập? Tiến độ sẽ không được lưu.")) showStartScreen(); }
+        function showStartScreen() { clearInterval(timer); gameScreen.classList.add('hidden'); resultScreen.classList.add('hidden'); startScreen.classList.remove('hidden'); }
+        window.onload = () => { renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] }); };
+    </script>
+</body>
+</html>
